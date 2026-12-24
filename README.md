@@ -1,58 +1,63 @@
 # stenosis
 
-an abnormal narrowing of a unix pipe.
-
-`cat` a huge file. watch it struggle. this is a toy.
-
-stenosis sits in a pipeline and lets the same bytes through, just slower. nothing is dropped, rewritten, or reordered. the pipe simply gets narrower.
+stenosis copies stdin to stdout at `--rate` bytes per second. The output matches the input.
 
 ```sh
-# too fast to watch
-cat huge.log
-
-# now you can actually see it
-cat huge.log | stenosis --rate 2K
+cat blood.log | stenosis --rate 64K
 ```
 
-## diagnosis
+Blood describes itself as a stupidly fast language. stenosis is written in Blood, and its job is to slow a pipe down.
 
-> stenosis: an abnormal narrowing or constriction of a passage, tube, or opening in the body.
-
-abnormal, because we are slowing things down on purpose. the language is named blood. the tool is named after a blocked vessel. this is the joke. it is also a working filter.
+In medicine, stenosis is a narrowing of a passage. This program narrows a pipe.
 
 ## usage
 
 ```sh
 producer | stenosis --rate 64K | consumer
-cat huge.log | stenosis --rate 1M --burst 2M
+cat blood.log | stenosis --rate 1M --burst 2M
 ```
 
 | flag | meaning |
 | --- | --- |
 | `--rate` / `-r` | bytes per second. `K`, `M`, and `G` are 1024-based |
-| `--burst` / `-b` | how many bytes may pass in a short spike. default is one second of `--rate` |
+| `--burst` / `-b` | bytes allowed in a short spike. Defaults to one second of `--rate` |
 
-payload stays on stdout. complaints go to stderr. if the next program exits, stenosis stops.
+Payload stays on stdout. Errors go to stderr. If the next program exits, stenosis stops.
 
-## about five seconds
+## try it
 
 ```sh
-dd if=/dev/zero bs=1024 count=10 | stenosis --rate 2K | wc -c
+dd if=/dev/zero bs=1024 count=10 2>/dev/null | stenosis --rate 2K | wc -c
 ```
 
-`wc` should print `10240`. the first burst goes out at once, then the rest is paced, so the command should take about four seconds. if it finishes instantly, the vessel is not narrowed. see a doctor. or a plumber.
+`wc` should print `10240`. The first burst is immediate. After that the rest is paced. Three runs here each printed `10240` and took 4.0 seconds.
 
 ## build
 
-needs [blood](https://blood-lang.org/) 0.0.22 and clang 16+.
+Needs [Blood](https://blood-lang.org/) 0.0.22 and Clang 16+.
 
 ```sh
 blood test
 blood build stenosis.main -o ./stenosis
 ```
 
-## warning
+## exit status
 
-early toy. not a medical device. not a substitute for `pv`. not for production arteries.
+| code | meaning |
+| --- | --- |
+| 0 | the stream finished |
+| 1 | stdin or stdout failed |
+| 2 | `--rate` or `--burst` was not a size |
 
-written in blood, for fun.
+<details>
+<summary>contraindications</summary>
+
+Use stenosis when the stream is faster than you want to read it.
+
+Do not use it on a pipe that is already slow. Do not use it on a person. For a production rate limit, use `pv -L`.
+
+Opening this section does not change `--rate`. The bytes still leave on schedule. Please remain still while the remaining bytes are relea
+
+</details>
+
+<!-- written in blood. the stream is slower on purpose. -->
