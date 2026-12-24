@@ -1,0 +1,77 @@
+/// A unix filter that narrows a pipe on purpose.
+namespace stenosis
+
+/// `stenosis --rate 64K [--burst 128K]`
+@derive(cli.Command)
+pub struct Stenosis {
+    @cli.Command(short: "r", help: "bytes per second, e.g. 64K or 1M")
+    rate: str,
+    @cli.Command(short: "b", help: "burst size in bytes; default is one second of --rate")
+    burst: Option<str> = .None,
+}
+
+/// Copy stdin to stdout, spending one token per byte.
+pub fn clamp(rate: u64, burst: u64) -> () needs { std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError } {
+    let lim = ratelimit.Limiter.new(ratelimit.Config.per_second(rate, burst))
+    let buf = std.bytes.Bytes.new()
+    loop {
+        buf.clear()
+        let n = std.sys.Stdio.read_in(mut buf)?
+        if n == 0 {
+            break
+        }
+        emit(mut lim, buf.view_of())?
+    }
+}
+
+/// Write `data` in burst-sized bites, waiting when the vessel is too narrow.
+priv fn emit(mut lim: ratelimit.Limiter, data: [u8]) -> () needs { std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError } {
+    let at: u64 = 0
+    while at < data.len() {
+        let room = lim.burst()
+        let left = data.len() - at
+        let n = if left < room { left } else { room }
+        let now = std.sys.Clock.now()
+        match lim.reserve_n(now, n, std.u64.MAX) {
+            .Reserved(res) => {
+                if res.wait_ns > 0 {
+                    std.time.sleep(std.time.nanos(res.wait_ns))
+                }
+                std.sys.Stdio.write_out(data[at..at + n])?
+                at += n
+            },
+            .Denied { retry_after_ns } => {
+                std.time.sleep(std.time.nanos(retry_after_ns))
+            },
+            .ExceedsBurst => {
+                fail std.sys.IoError { path: "<stdout>", kind: std.sys.IoKind.Invalid }
+            },
+        }
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Clock } {
+    try {
+        let args = cli.parse<Stenosis>(std.os.args())?
+        let rate = parse_rate(args.rate)?
+        let burst = match args.burst {
+            .Some(text) => parse_rate(text)?,
+            .None => rate,
+        }
+        if burst == 0 {
+            fail BadRate.Zero
+        }
+        clamp(rate, burst)?
+        0
+    } catch {
+        BadRate.Empty | BadRate.BadNumber | BadRate.Overflow | BadRate.Zero => {
+            std.sys.Stdio.eprintln("stenosis: --rate and --burst want a size like 64K, 1M, or 2048")
+            2
+        },
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("stenosis: the pipe gave out")
+            1
+        },
+        u => cli.report(u),
+    }
+}

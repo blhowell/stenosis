@@ -1,0 +1,54 @@
+/// Parse byte rates such as `64K` or `1M` for the stenosis clamp.
+namespace stenosis
+
+/// Why a rate string was refused.
+@derive(Copy, Eq, Show)
+pub enum BadRate {
+    Empty,
+    BadNumber,
+    Overflow,
+    Zero,
+}
+
+/// Bytes per second. `K`/`M`/`G` are 1024-based, like `pv`.
+pub fn parse_rate(text: str) -> u64 fails { BadRate } {
+    let t = text.trim()
+    if t.is_empty() {
+        fail .Empty
+    }
+    let last = t.byte(t.len() - 1)
+    let digits = if last == 'k' || last == 'K' || last == 'm' || last == 'M' || last == 'g' || last == 'G' {
+        t[..t.len() - 1].clone()
+    } else {
+        t.clone()
+    }
+    let mul: u64 = if last == 'k' || last == 'K' {
+        1024
+    } else if last == 'm' || last == 'M' {
+        1024 * 1024
+    } else if last == 'g' || last == 'G' {
+        1024 * 1024 * 1024
+    } else {
+        1
+    }
+    if digits.is_empty() {
+        fail .BadNumber
+    }
+    let n = try {
+        std.num.parse_u64(digits)?
+    } catch {
+        std.Malformed { .. } => {
+            fail .BadNumber
+        },
+        std.Overflow { .. } => {
+            fail .Overflow
+        },
+    }
+    if n == 0 {
+        fail .Zero
+    }
+    if n > std.u64.MAX / mul {
+        fail .Overflow
+    }
+    n * mul
+}

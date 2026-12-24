@@ -1,0 +1,22 @@
+namespace stenosis
+
+test "plain bytes" {
+    assert parse_rate("2048")? == 2048
+}
+
+test "k and m suffixes" {
+    assert parse_rate("64K")? == 64 * 1024
+    assert parse_rate("1m")? == 1024 * 1024
+}
+
+test "rejects zero and junk" {
+    assert try { parse_rate("0")? } is .Err
+    assert try { parse_rate("nope")? } is .Err
+    assert try { parse_rate("")? } is .Err
+}
+
+test "cli wants a rate" {
+    let parsed = cli.parse<Stenosis>(["--rate", "2K"])?
+    assert parsed.rate == "2K"
+    assert parsed.burst is .None
+}

@@ -1,0 +1,10 @@
+Package {
+    name: "stenosis"
+    version: "0.1.0"
+    entry: "stenosis.main"
+    caps: [.Stdio, .Env, .Clock]
+    deps: [
+        Dep { name: "ratelimit", source: .Blood }
+    ]
+    toolchain: "0.0.22"
+}
