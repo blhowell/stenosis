@@ -78,15 +78,38 @@
       spawn(Math.round(Math.min(70, Math.max(28, width / 22))));
     });
 
+    let videoPlaying = false;
+    const stopShimmer = () => {
+      running = false;
+      window.cancelAnimationFrame(raf);
+    };
+    const startShimmer = () => {
+      if (running || document.hidden || videoPlaying) return;
+      running = true;
+      tick();
+    };
+
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
-        running = false;
-        window.cancelAnimationFrame(raf);
-      } else if (!running) {
-        running = true;
-        tick();
+        stopShimmer();
+      } else {
+        startShimmer();
       }
     });
+
+    const film = document.querySelector(".theater video");
+    if (film) {
+      film.addEventListener("play", () => {
+        videoPlaying = true;
+        stopShimmer();
+      });
+      const resumeShimmer = () => {
+        videoPlaying = false;
+        if (!document.hidden) startShimmer();
+      };
+      film.addEventListener("pause", resumeShimmer);
+      film.addEventListener("ended", resumeShimmer);
+    }
   }
 
   const canvas = document.getElementById("pipe-canvas");
