@@ -62,6 +62,6 @@ Opening this section does not change `--rate`. The bytes still leave on schedule
 
 ## website
 
-the promotional page lives in [`docs/`](docs/). GitHub Pages can publish that folder from `main`, or from the workflow in `.github/workflows/pages.yml`.
+the promotional page lives in [`docs/`](docs/) and is published at [blhowell.github.io/stenosis](https://blhowell.github.io/stenosis/).
 
 <!-- written in blood. the stream is slower on purpose. -->
