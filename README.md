@@ -60,4 +60,8 @@ Opening this section does not change `--rate`. The bytes still leave on schedule
 
 </details>
 
+## website
+
+the promotional page lives in [`docs/`](docs/). GitHub Pages can publish that folder from `main`, or from the workflow in `.github/workflows/pages.yml`.
+
 <!-- written in blood. the stream is slower on purpose. -->
